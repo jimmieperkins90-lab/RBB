@@ -217,15 +217,17 @@ async function getPlayoffOdds(year: number) {
   return data ?? [];
 }
 
-// Strength of schedule. Each team gets a scoring rating (points per game pulled toward the league
-// average, same as the playoff-odds model); SOS is the average rating of the opponents already
-// played, SOS Left the same for games still to play. Rank 1 = hardest schedule.
+// Strength of schedule. Everyone plays everyone, so who you face barely differs; what differs is
+// WHEN you face them. SOS (games played) = average of how many points each opponent scored against
+// you minus their normal scoring in games against everyone else. SOS Left (games to play) uses the
+// average scoring rating of the remaining opponents (points per game pulled toward the league
+// average, same as the playoff-odds model). Rank 1 = hardest schedule.
 const SOS_LEAGUE_MEAN = 108.6065;
 const SOS_SHRINK = 4;
 async function getScheduleStrength(year: number) {
   const { data } = await supabase
     .from("matchups")
-    .select("manager_id, opponent_manager_id, score, game_played")
+    .select("manager_id, opponent_manager_id, score, opp_score, game_played")
     .eq("year", year)
     .eq("time_of_season", "Regular");
   const rows = data ?? [];
@@ -237,10 +239,26 @@ async function getScheduleStrength(year: number) {
     gp.set(r.manager_id, (gp.get(r.manager_id) ?? 0) + 1);
   });
   const rating = (m: number) => ((pf.get(m) ?? 0) + SOS_SHRINK * SOS_LEAGUE_MEAN) / ((gp.get(m) ?? 0) + SOS_SHRINK);
+  // Opponent baseline for a given team: their scoring in games NOT against that team.
+  const vsTeam = new Map<string, { pts: number; n: number }>();
+  rows.forEach((r: any) => {
+    if (!r.game_played) return;
+    const k = `${r.manager_id}|${r.opponent_manager_id}`;
+    const c = vsTeam.get(k) ?? { pts: 0, n: 0 };
+    c.pts += Number(r.opp_score ?? 0);
+    c.n += 1;
+    vsTeam.set(k, c);
+  });
+  const baseline = (opp: number, me: number) => {
+    const c = vsTeam.get(`${me}|${opp}`) ?? { pts: 0, n: 0 };
+    const n = (gp.get(opp) ?? 0) - c.n;
+    return n > 0 ? ((pf.get(opp) ?? 0) - c.pts) / n : SOS_LEAGUE_MEAN;
+  };
   const acc = new Map<number, { p: number[]; r: number[] }>();
   rows.forEach((r: any) => {
     const cur = acc.get(r.manager_id) ?? { p: [], r: [] };
-    (r.game_played ? cur.p : cur.r).push(rating(r.opponent_manager_id));
+    if (r.game_played) cur.p.push(Number(r.opp_score ?? 0) - baseline(r.opponent_manager_id, r.manager_id));
+    else cur.r.push(rating(r.opponent_manager_id));
     acc.set(r.manager_id, cur);
   });
   const avg = (a: number[]) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : null);

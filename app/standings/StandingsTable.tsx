@@ -414,7 +414,7 @@ export default function StandingsTable({
             </th>
             {!seasonComplete && (
               <>
-                <th className="text-center py-2 font-semibold" title="Average scoring rating of opponents already played. Rank 1 = hardest schedule so far.">SOS</th>
+                <th className="text-center py-2 font-semibold" title="How many more points opponents scored against you than they normally score against everyone else. Rank 1 = hardest schedule so far.">SOS</th>
                 <th className="text-center py-2 font-semibold" title="Average scoring rating of opponents still to play. Rank 1 = hardest remaining schedule.">SOS Left</th>
               </>
             )}
@@ -458,7 +458,7 @@ export default function StandingsTable({
                 <TopNCells stats={topNByManager.get(t.manager_id)} />
                 {!seasonComplete && (
                   <>
-                    <SosCell value={sosByManager.get(t.manager_id)?.sos} rank={sosByManager.get(t.manager_id)?.sosRank} />
+                    <SosCell value={sosByManager.get(t.manager_id)?.sos} rank={sosByManager.get(t.manager_id)?.sosRank} unit="pts" />
                     <SosCell value={sosByManager.get(t.manager_id)?.sosLeft} rank={sosByManager.get(t.manager_id)?.sosLeftRank} />
                   </>
                 )}
@@ -586,7 +586,7 @@ export default function StandingsTable({
       </div>
       {!seasonComplete && oddsAsOfWeek != null && (
         <p className="text-center font-mono text-[10px] text-gravy/50 py-2 bg-biscuit/20">
-          Playoff odds as of week {oddsAsOfWeek} &middot; SOS = average scoring rating of opponents (#1 = hardest schedule)
+          Playoff odds as of week {oddsAsOfWeek} &middot; SOS = points opponents scored against you vs. their norm; SOS Left = scoring rating of remaining opponents (#1 = hardest schedule)
         </p>
       )}
     </div>
@@ -686,11 +686,11 @@ function ByeOddsCell({ odds }: { odds: PlayoffOddsRow | undefined }) {
 }
 
 // Schedule rank (1 = hardest); the underlying opponent rating is in the hover tooltip. Hard schedules in orange, easy ones in green.
-function SosCell({ value, rank }: { value: number | null | undefined; rank: number | null | undefined }) {
+function SosCell({ value, rank, unit }: { value: number | null | undefined; rank: number | null | undefined; unit?: "pts" }) {
   if (value == null || rank == null) return <td className="text-center py-2 font-mono text-gravy/40">{"\u2014"}</td>;
   const tone = rank <= 4 ? "text-burnt" : rank >= 9 ? "text-green-700" : "text-gravy/70";
   return (
-    <td className="text-center py-2 font-mono whitespace-nowrap" title={`Opponent rating ${fmtNum(value, 1)}`}>
+    <td className="text-center py-2 font-mono whitespace-nowrap" title={unit === "pts" ? `Opponents scored ${value >= 0 ? "+" : ""}${fmtNum(value, 1)} per game vs their norm` : `Opponent rating ${fmtNum(value, 1)}`}>
       <span className={`font-bold ${tone}`}>#{rank}</span>
     </td>
   );
