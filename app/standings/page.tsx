@@ -221,7 +221,8 @@ async function getPlayoffOdds(year: number) {
 // WHEN you face them. SOS (games played) = average of how many points each opponent scored against
 // you minus their normal scoring in games against everyone else. SOS Left (games to play) uses the
 // average scoring rating of the remaining opponents (points per game pulled toward the league
-// average, same as the playoff-odds model). Rank 1 = hardest schedule.
+// average, same as the playoff-odds model), shown as points above/below the league average.
+// Rank 1 = hardest schedule.
 const SOS_LEAGUE_MEAN = 108.6065;
 const SOS_SHRINK = 4;
 async function getScheduleStrength(year: number) {
@@ -265,7 +266,7 @@ async function getScheduleStrength(year: number) {
   const out = Array.from(acc.entries()).map(([manager_id, v]) => ({
     manager_id,
     sos: avg(v.p),
-    sosLeft: avg(v.r),
+    sosLeft: v.r.length ? (avg(v.r) as number) - SOS_LEAGUE_MEAN : null,
     sosRank: null as number | null,
     sosLeftRank: null as number | null,
   }));

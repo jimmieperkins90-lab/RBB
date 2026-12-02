@@ -415,7 +415,7 @@ export default function StandingsTable({
             {!seasonComplete && (
               <>
                 <th className="text-center py-2 font-semibold" title="How many more points opponents scored against you than they normally score against everyone else. Rank 1 = hardest schedule so far.">SOS</th>
-                <th className="text-center py-2 font-semibold" title="Average scoring rating of opponents still to play. Rank 1 = hardest remaining schedule.">SOS Left</th>
+                <th className="text-center py-2 font-semibold" title="Scoring rating of opponents still to play, in points above/below the league average. Rank 1 = hardest remaining schedule.">SOS Left</th>
               </>
             )}
             <th className="text-center py-2 font-semibold">
@@ -459,7 +459,7 @@ export default function StandingsTable({
                 {!seasonComplete && (
                   <>
                     <SosCell value={sosByManager.get(t.manager_id)?.sos} rank={sosByManager.get(t.manager_id)?.sosRank} unit="pts" />
-                    <SosCell value={sosByManager.get(t.manager_id)?.sosLeft} rank={sosByManager.get(t.manager_id)?.sosLeftRank} />
+                    <SosCell value={sosByManager.get(t.manager_id)?.sosLeft} rank={sosByManager.get(t.manager_id)?.sosLeftRank} unit="avg" />
                   </>
                 )}
                 <td className="text-center py-2 font-mono font-bold whitespace-nowrap">
@@ -686,12 +686,14 @@ function ByeOddsCell({ odds }: { odds: PlayoffOddsRow | undefined }) {
 }
 
 // Schedule rank (1 = hardest); the underlying opponent rating is in the hover tooltip. Hard schedules in orange, easy ones in green.
-function SosCell({ value, rank, unit }: { value: number | null | undefined; rank: number | null | undefined; unit?: "pts" }) {
+function SosCell({ value, rank, unit }: { value: number | null | undefined; rank: number | null | undefined; unit?: "pts" | "avg" }) {
   if (value == null || rank == null) return <td className="text-center py-2 font-mono text-gravy/40">{"\u2014"}</td>;
   const tone = rank <= 4 ? "text-burnt" : rank >= 9 ? "text-green-700" : "text-gravy/70";
+  const signed = `${value >= 0 ? "+" : "\u2212"}${fmtNum(Math.abs(value), 1)}`;
   return (
-    <td className="text-center py-2 font-mono whitespace-nowrap" title={unit === "pts" ? `Opponents scored ${value >= 0 ? "+" : ""}${fmtNum(value, 1)} per game vs their norm` : `Opponent rating ${fmtNum(value, 1)}`}>
+    <td className="text-center py-2 font-mono whitespace-nowrap" title={unit === "pts" ? `Opponents scored ${signed} per game vs their norm` : `Remaining opponents rate ${signed} vs league average`}>
       <span className={`font-bold ${tone}`}>#{rank}</span>
+      <span className="ml-1 text-[10px] text-gravy/60">{signed}</span>
     </td>
   );
 }
