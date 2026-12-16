@@ -568,6 +568,15 @@ function computeRegularSeasonTotals(games: SeasonGame[]) {
   return { mostPF, mostPA, bestMargin, worstMargin };
 }
 
+async function getHasPostseason(year: number) {
+  const { count } = await supabase
+    .from("matchups")
+    .select("id", { count: "exact", head: true })
+    .eq("year", year)
+    .in("time_of_season", ["Playoff", "TB"]);
+  return (count ?? 0) > 0;
+}
+
 export default async function StandingsPage({
   searchParams,
 }: {
@@ -587,6 +596,7 @@ export default async function StandingsPage({
   ]);
   const { results: possiblePointsStats, highestSeasonPct, lowestSeasonPct } = possiblePoints;
 
+  const hasPostseason = await getHasPostseason(year);
   const hasDivisions = standings.some((r) => r.division);
   const allGameStats = computeAllGameStats(seasonGames);
   const regularSeasonTotals = computeRegularSeasonTotals(seasonGames);
@@ -624,6 +634,16 @@ export default async function StandingsPage({
             </a>
           ))}
         </div>
+        {hasPostseason && (
+          <div className="flex justify-center mt-3">
+            <a
+              href={`/matchups/bracket?year=${year}`}
+              className="px-4 py-2 rounded-full bg-coffee text-cream font-mono text-xs font-bold uppercase tracking-wide hover:bg-gravy transition-colors"
+            >
+              View {year} Bracket &rarr;
+            </a>
+          </div>
+        )}
       </section>
 
       <section className="max-w-6xl mx-auto px-5 py-14">

@@ -20,6 +20,17 @@ async function getWeeks(year: number) {
   return { weeks, hasPlayoffWeek };
 }
 
+// True when the season has any Playoff/TB game on the books, played or still upcoming,
+// so the bracket link appears as soon as the postseason matchups are set.
+async function getHasPostseason(year: number) {
+  const { count } = await supabase
+    .from("matchups")
+    .select("id", { count: "exact", head: true })
+    .eq("year", year)
+    .in("time_of_season", ["Playoff", "TB"]);
+  return (count ?? 0) > 0;
+}
+
 async function getSeasonRecords(year: number) {
   const { data } = await supabase
     .from("matchups")
@@ -134,7 +145,8 @@ export default async function MatchupsPage({
   const latestYear = seasons[0] ?? 2025;
   const year = searchParams.year ? parseInt(searchParams.year, 10) : latestYear;
 
-  const { weeks, hasPlayoffWeek } = await getWeeks(year);
+  const { weeks, hasPlayoffWeek: hasPlayedPostseason } = await getWeeks(year);
+  const hasPostseason = hasPlayedPostseason || (await getHasPostseason(year));
   const latestWeek = weeks[weeks.length - 1] ?? 1;
   const week = searchParams.week ? parseInt(searchParams.week, 10) : latestWeek;
 
@@ -202,7 +214,7 @@ export default async function MatchupsPage({
             </a>
           ))}
         </div>
-        {hasPlayoffWeek && (
+        {hasPostseason && (
 <a          
             href={`/matchups/bracket?year=${year}`}
             className="px-4 py-2 rounded-full bg-coffee text-cream font-mono text-xs font-bold uppercase tracking-wide hover:bg-gravy transition-colors"
