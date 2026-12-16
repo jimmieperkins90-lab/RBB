@@ -12,11 +12,10 @@ async function getBracketData(year: number) {
   const { data } = await supabase
     .from("matchups")
     .select(
-      "week, manager_id, opponent_manager_id, score, opp_score, proj_score, opp_proj_score, win, time_of_season, round, round_game, seed, managers:manager_id(name)"
+      "week, manager_id, opponent_manager_id, score, opp_score, proj_score, opp_proj_score, win, game_played, time_of_season, round, round_game, seed, managers:manager_id(name)"
     )
     .eq("year", year)
-    .in("time_of_season", ["Playoff", "TB"])
-    .eq("game_played", true);
+    .in("time_of_season", ["Playoff", "TB"]);
 
   // group raw rows by pair key so we can read each side's own seed value
   const groups = new Map<string, any[]>();
@@ -43,6 +42,7 @@ async function getBracketData(year: number) {
       homeProj: home.proj_score,
       homeSeed: home.seed,
       homeWin: home.win,
+      played: !!home.game_played,
       awayName: away?.managers?.name ?? "Unknown",
       awayScore: away?.score,
       awayProj: away?.proj_score,
@@ -122,8 +122,8 @@ function BracketColumns({ rounds, bracketType }: { rounds: Map<number, any[]>; b
                     <div className={`px-3 py-2 font-mono text-sm font-extrabold uppercase tracking-wide ${color.bg} ${color.text}`}>
                       {g.roundGame}
                     </div>
-                    <BracketRow name={g.homeName} seed={g.homeSeed} score={g.homeScore} proj={g.homeProj} winner={g.homeWin} />
-                    <BracketRow name={g.awayName} seed={g.awaySeed} score={g.awayScore} proj={g.awayProj} winner={!g.homeWin} />
+                    <BracketRow name={g.homeName} seed={g.homeSeed} score={g.homeScore} proj={g.homeProj} winner={g.played && g.homeWin} />
+                    <BracketRow name={g.awayName} seed={g.awaySeed} score={g.awayScore} proj={g.awayProj} winner={g.played && !g.homeWin} />
                   </div>
                 );
               })}
